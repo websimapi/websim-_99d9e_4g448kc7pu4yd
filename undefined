@@ -1,0 +1,76 @@
+// Raycasting straight from camera for first person view
+const raycaster = new THREE.Raycaster();
+raycaster.setFromCamera(new THREE.Vector2(0, 0), camera); // Center of screen
+
+// Filter objects to ray check - only block meshes and the ground
+const validObjects = scene.children.filter(obj => 
+  obj.userData.isBlock || obj === ground || obj.isMesh);
+
+// Check intersections with ground or existing blocks
+const intersects = raycaster.intersectObjects(validObjects);
+
+if (intersects.length > 0) {
+  const intersect = intersects[0];
+  
+  // Check if face exists in the intersect
+  if (!intersect.face) return;
+  
+  // Calculate position to place block - adjacent to face that was clicked
+  const normal = intersect.face.normal;
+  const point = intersect.point.clone();
+  
+  // Add normal to point to place block next to existing surface
+  point.add(normal.multiplyScalar(0.5));
+  
+  // Round to grid positions
+  const x = Math.round(point.x);
+  const y = Math.round(point.y);
+  const z = Math.round(point.z);
+  
+  // Get storage and add block to the list
+  const { root } = await room.getStorage();
+  const blocks = root.get("blocks");
+  
+  // Check if a block already exists at this position
+  const blockExists = blocks.some(block => 
+    block.x === x && block.y === y && block.z === z);
+  
+  if (!blockExists) {
+    blocks.push({ 
+      x, y, z, 
+      color: COLORS[Math.floor(Math.random() * COLORS.length)]
+    });
+  }
+}
+
+// Raycasting straight from camera for first person view
+const raycaster = new THREE.Raycaster();
+raycaster.setFromCamera(new THREE.Vector2(0, 0), camera); // Center of screen
+
+// Filter objects to ray check - only block meshes
+const blockObjects = scene.children.filter(obj => obj.userData.isBlock);
+
+// Check intersections with existing blocks
+const intersects = raycaster.intersectObjects(blockObjects);
+
+if (intersects.length > 0) {
+  const intersect = intersects[0];
+  const blockPosition = intersect.object.position;
+  
+  // Round to grid positions
+  const x = Math.round(blockPosition.x);
+  const y = Math.round(blockPosition.y);
+  const z = Math.round(blockPosition.z);
+  
+  // Get storage and find the block to delete
+  const { root } = await room.getStorage();
+  const blocks = root.get("blocks");
+  
+  // Remove the block
+  const blockIndex = blocks.findIndex(block => 
+    block.x === x && block.y === y && block.z === z);
+  
+  if (blockIndex !== -1) {
+    blocks.delete(blockIndex);
+  }
+}
